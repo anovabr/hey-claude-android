@@ -14,7 +14,7 @@ android {
         applicationId = "io.github.serifdrms.heyclaude"
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
+        versionCode = 7
         versionName = "0.3.1-screenoff"
 
         // Real phones only; keeps the APK small.
