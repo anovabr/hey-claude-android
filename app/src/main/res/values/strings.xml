@@ -4,7 +4,7 @@
 
     <string name="notification_channel">Listening</string>
     <string name="notification_title">Listening for the wake word</string>
-    <string name="notification_text">Audio stays on this phone. Paused while the screen is locked.</string>
+    <string name="notification_text">Audio stays on this phone. Listening, including with the screen off.</string>
 
     <string name="action_start">Start listening</string>
     <string name="action_stop">Stop</string>
