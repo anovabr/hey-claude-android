@@ -23,6 +23,9 @@ class AssistKeyService() : IAssistKeyService.Stub() {
     }
 
     override fun pressAssistKey(): Boolean = try {
+        ProcessBuilder("/system/bin/input", "keyevent", "KEYCODE_WAKEUP")
+            .redirectErrorStream(true).start().waitFor(5, TimeUnit.SECONDS)
+        Thread.sleep(400)
         val process = ProcessBuilder("/system/bin/input", "keyevent", "KEYCODE_ASSIST")
             .redirectErrorStream(true)
             .start()

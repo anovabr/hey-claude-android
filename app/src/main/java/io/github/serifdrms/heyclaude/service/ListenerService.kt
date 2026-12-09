@@ -1,7 +1,6 @@
 package io.github.serifdrms.heyclaude.service
 
 import android.Manifest
-import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -72,6 +71,8 @@ class ListenerService : Service() {
 
     // USER_PRESENT can arrive a moment before the keyguard reports itself unlocked, so a
     // single check right after the broadcast isn't enough. Poll briefly while the screen is on.
+    private var wakeLock: PowerManager.WakeLock? = null
+
     private var unlockChecks = 0
     private val unlockWatch = object : Runnable {
         override fun run() {
@@ -89,10 +90,7 @@ class ListenerService : Service() {
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
-                Intent.ACTION_SCREEN_OFF -> {
-                    main.removeCallbacks(unlockWatch)
-                    pause(ListenerStatus.PausedLocked)
-                }
+                Intent.ACTION_SCREEN_OFF -> main.removeCallbacks(unlockWatch)
                 Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> watchForUnlock()
             }
         }
@@ -139,6 +137,12 @@ class ListenerService : Service() {
             return START_NOT_STICKY
         }
 
+        if (wakeLock == null) {
+            wakeLock = getSystemService(PowerManager::class.java)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HeyClaude:listen")
+                .apply { setReferenceCounted(false); acquire() }
+        }
+
         if (engine == null && !loadEngine()) {
             stopSelf()
             return START_NOT_STICKY
@@ -166,6 +170,8 @@ class ListenerService : Service() {
         audio.unregisterAudioRecordingCallback(recordingWatch)
         if (receiverRegistered) unregisterReceiver(screenReceiver)
         receiverRegistered = false
+        wakeLock?.release()
+        wakeLock = null
         mic?.shutdown()
         mic = null
         background.shutdown()
@@ -271,11 +277,8 @@ class ListenerService : Service() {
         if (capture.isRunning) ListenerState.setStatus(ListenerStatus.Listening)
     }
 
-    private fun isUnlocked(): Boolean {
-        val power = getSystemService(PowerManager::class.java)
-        val keyguard = getSystemService(KeyguardManager::class.java)
-        return power.isInteractive && !keyguard.isKeyguardLocked
-    }
+    // Listen with the screen off or locked too.
+    private fun isUnlocked(): Boolean = true
 
     private fun createChannel() {
         val channel = NotificationChannel(
